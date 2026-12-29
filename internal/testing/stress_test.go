@@ -1,12 +1,18 @@
 package testing_test
 
+// cspell:words synctest
+
 import (
+	"context"
+	stdslog "log/slog"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"darvaza.org/core"
 	"darvaza.org/slog"
+	slogstdslog "darvaza.org/slog/handlers/stdslog"
 	slogtest "darvaza.org/slog/internal/testing"
 )
 
@@ -68,22 +74,47 @@ func testMemoryPressureStressTest(t *testing.T) {
 	}
 }
 
+// testDurationBasedStressTest runs on the fake clock of synctest, which
+// moves only while every goroutine of the test is blocked, so the
+// machine's load doesn't show in the times.
 func testDurationBasedStressTest(t *testing.T) {
-	t.Helper()
-	logger := slogtest.NewLogger()
-	duration := 50 * time.Millisecond
-	stress := slogtest.DurationBasedStressTest(duration)
+	synctest.Test(t, runTestDurationBasedStressTest)
+}
+
+func runTestDurationBasedStressTest(t *testing.T) {
+	handler := newPacedHandler(10 * time.Millisecond)
+	logger := slogstdslog.NewWithHandler(handler)
+	stress := slogtest.DurationBasedStressTest(50 * time.Millisecond)
 
 	startTime := time.Now()
 	slogtest.RunStressTest(t, logger, stress)
-	elapsed := time.Since(startTime)
 
-	// Verify test ran for approximately the requested duration
-	core.AssertTrue(t, elapsed >= duration, "Test should run for at least %v, ran for %v", duration, elapsed)
-	core.AssertTrue(t, elapsed <= duration*2, "Test should not run longer than %v, ran for %v", duration*2, elapsed)
+	core.AssertEqual(t, 50*time.Millisecond, time.Since(startTime), "elapsed")
+	// each goroutine logs at 0, 10, 20, 30 and 40 ms.
+	core.AssertEqual(t, stress.Goroutines*5, int(handler.count.Load()), "messages")
+}
 
-	messages := logger.GetMessages()
-	core.AssertTrue(t, len(messages) > 0, "Duration-based test should produce messages")
+// pacedHandler is a log/slog handler that takes a set time over each
+// record, and counts them.
+type pacedHandler struct {
+	stdslog.Handler
+
+	pace  time.Duration
+	count atomic.Int64
+}
+
+func newPacedHandler(pace time.Duration) *pacedHandler {
+	return &pacedHandler{Handler: stdslog.DiscardHandler, pace: pace}
+}
+
+// Enabled reports every level as enabled.
+func (*pacedHandler) Enabled(context.Context, stdslog.Level) bool { return true }
+
+// Handle counts the record once its time has passed.
+func (h *pacedHandler) Handle(context.Context, stdslog.Record) error {
+	time.Sleep(h.pace)
+	h.count.Add(1)
+	return nil
 }
 
 func testStressTestWithOptions(t *testing.T) {
