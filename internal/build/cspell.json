@@ -110,11 +110,12 @@
   ],
   "ignorePaths": [
     "**/*.lock",
-    "**/.coverage/**",
-    "**/.git/**",
-    "**/.tmp/**",
+    "**/.coverage",
+    "**/.git",
+    "**/.srclight",
+    "**/.tmp",
     "**/go.sum",
-    "**/node_modules/**",
-    "**/vendor/**"
+    "**/node_modules",
+    "**/vendor"
   ]
 }
