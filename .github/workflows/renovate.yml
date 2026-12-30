@@ -5,6 +5,8 @@ permissions:
 
 on:
   push:
+    branches-ignore:
+      - '**-wip'
     paths:
       - 'renovate.json'
   pull_request:
