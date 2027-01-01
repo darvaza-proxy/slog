@@ -156,6 +156,8 @@ GitHub Actions workflows:
     cross-compile break or a Linux failure skips them. macOS installs
     the GNU userland and selects it through the build's
     `SED`/`GREP`/`SORT`/`XARGS` overrides.
+- The Go versions in the workflows are updated by hand; `renovate.json`
+  keeps Renovate off them.
 - Workflows skip branches ending in `-wip`.
 
 ### Codecov Integration
