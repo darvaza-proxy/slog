@@ -7,10 +7,10 @@ require (
 	darvaza.org/slog v0.11.0
 )
 
-require github.com/rs/zerolog v1.35.1
+require github.com/rs/zerolog v1.36.0
 
 require (
-	github.com/mattn/go-colorable v0.1.15 // indirect
+	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.23 // indirect
 	golang.org/x/net v0.58.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
